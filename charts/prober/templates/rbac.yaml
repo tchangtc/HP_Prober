@@ -1,0 +1,35 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "prober.fullname" . }}
+  labels:
+    {{- include "prober.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["workstation.workspacer.io"]
+    resources: ["networkprobers", "networkprobers/status"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  # Leader election requires access to coordination.k8s.io Leases.
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "prober.fullname" . }}
+  labels:
+    {{- include "prober.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "prober.fullname" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "prober.fullname" . }}
+    namespace: {{ .Release.Namespace }}

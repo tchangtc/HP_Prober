@@ -1,0 +1,60 @@
+# Binaries
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.html
+
+# Dependency directories
+vendor/
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
+
+# Temporary files
+tmp/
+temp/
+
+# Log files
+*.log
+
+# Kubernetes config files with credentials
+kubeconfig
+*.kubeconfig
+!charts/prober/templates/*.yaml
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Helm chart dependencies
+charts/*/charts/
+charts/*/.packaged.tgz
+
+# Generated files
+zz_generated*.go
+
+# Debug
+debug
+debug.test

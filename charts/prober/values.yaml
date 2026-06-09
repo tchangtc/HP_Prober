@@ -1,0 +1,56 @@
+global:
+  image:
+    repository: prober
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+prober:
+  replicaCount: 1
+  leaderElect: true
+  metricsPort: 8082
+
+  # ── Scale profile ───────────────────────────────────────────
+  # Preset: small (百级 ~100 targets), medium (千级 ~1000, default),
+  #         large (万级 ~10000 targets).
+  # When set, the matching worker/capacity defaults are applied.
+  # Override individual values below to fine-tune.
+  scaleProfile: medium
+
+  # Rolling update: ensures new pods are Ready before old pods are terminated.
+  rollingUpdate:
+    maxUnavailable: 0    # never kill old pods before new ones are Ready
+    maxSurge: 1          # allow one extra pod during rollout
+
+  # Minimum seconds after readiness probe passes before considering a pod Ready.
+  # Gives the new pod time to stabilize before traffic switches.
+  minReadySeconds: 10
+
+  # Grace period for old pods to drain in-flight tasks before forced kill.
+  terminationGracePeriodSeconds: 30
+
+  # Readiness probe: must pass before the pod is considered Ready and
+  # the rolling update proceeds to terminate the old pod.
+  readinessProbe:
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    failureThreshold: 3   # 3 consecutive failures → mark NotReady
+
+  # Pod disruption budget: used only when replicaCount > 1.
+  pdb:
+    minAvailable: 1
+
+  port: 8090
+  clusters: []
+  # Example:
+  # clusters:
+  #   - name: cluster-a
+  #     kubeconfigPath: /etc/prober/cluster-a.kubeconfig
+  resources:
+    limits:
+      cpu: "2"
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []

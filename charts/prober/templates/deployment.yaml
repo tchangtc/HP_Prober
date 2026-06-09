@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "prober.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "prober.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.prober.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: {{ .Values.prober.rollingUpdate.maxUnavailable }}
+      maxSurge: {{ .Values.prober.rollingUpdate.maxSurge }}
+  minReadySeconds: {{ .Values.prober.minReadySeconds }}
+  selector:
+    matchLabels:
+      {{- include "prober.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "prober.selectorLabels" . | nindent 8 }}
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.prober.terminationGracePeriodSeconds }}
+      serviceAccountName: {{ include "prober.fullname" . }}
+      containers:
+        - name: prober
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command:
+            - /prober
+            - --listen-addr=:{{ .Values.prober.port }}
+            - --leader-elect={{ .Values.prober.leaderElect }}
+            - --metrics-bind-address=:{{ .Values.prober.metricsPort }}
+            - --scale-profile={{ .Values.prober.scaleProfile }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.prober.port }}
+              protocol: TCP
+            - name: metrics
+              containerPort: {{ .Values.prober.metricsPort }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: {{ .Values.prober.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.prober.readinessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.prober.readinessProbe.failureThreshold }}
+          resources:
+            {{- toYaml .Values.prober.resources | nindent 12 }}
+          {{- if .Values.prober.clusters }}
+          volumeMounts:
+            {{- range .Values.prober.clusters }}
+            - name: kubeconfig-{{ .name }}
+              mountPath: /etc/prober/{{ .name }}.kubeconfig
+              subPath: kubeconfig
+              readOnly: true
+            {{- end }}
+          {{- end }}
+      {{- if .Values.prober.clusters }}
+      volumes:
+        {{- range .Values.prober.clusters }}
+        - name: kubeconfig-{{ .name }}
+          secret:
+            secretName: {{ .name }}-kubeconfig
+        {{- end }}
+      {{- end }}
+      {{- with .Values.prober.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.prober.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

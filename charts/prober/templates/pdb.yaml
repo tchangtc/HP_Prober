@@ -1,0 +1,14 @@
+{{- if gt (int .Values.prober.replicaCount) 1 }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "prober.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "prober.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.prober.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "prober.selectorLabels" . | nindent 6 }}
+{{- end }}

@@ -1,0 +1,12 @@
+✅ Prober installed.
+
+Release: {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+
+Probing {{ len .Values.prober.clusters }} cluster(s).
+
+Check status:
+
+  kubectl port-forward -n {{ .Release.Namespace }} deploy/{{ .Release.Name }}-prober 8090:8090
+  curl http://localhost:8090/status
+  curl http://localhost:8090/healthz
